@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Comprehensive runner module test coverage**: Added 18 new test cases for runner module edge cases and error handling
 - **Enhanced Beast Mode 3.1 configuration**: Added explicit memory instruction reading requirements with critical warnings and automatic triggers
 - **Improved memory instruction enforcement**: Added verification protocol and failure prevention mechanisms to ensure consistent workflow adherence
+- **Git hooks for coverage enforcement**: Traditional pre-commit hooks and pre-commit framework configuration that enforce 90%+ coverage requirement
+- **Coverage enforcement script**: Standalone Python script (`scripts/check-coverage.py`) for manual coverage validation
+- **Git hook management commands**: New justfile commands (`install-hooks`, `uninstall-hooks`, `pre-commit`, `check-coverage`) for hook lifecycle management
+- **Git hooks documentation**: Comprehensive documentation in `docs/git-hooks.md` explaining hook functionality and usage
 
 ### Changed
 - **Consolidated duplicate code**: Removed duplicate `is_git_repo` function from utils.py (kept in gitops.py)

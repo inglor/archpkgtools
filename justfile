@@ -88,3 +88,62 @@ check: lint test
 # Setup development environment
 setup: install-dev
     @echo "Development environment setup complete"
+
+# Install git hooks
+install-hooks:
+    #!/usr/bin/env bash
+    cd "{{justfile_directory()}}"
+    echo "Installing git hooks..."
+
+    # Create hooks directory if it doesn't exist
+    mkdir -p .git/hooks
+
+    # Install traditional git hooks
+    if [ -f ".githooks/pre-commit" ]; then
+        cp .githooks/pre-commit .git/hooks/pre-commit
+        chmod +x .git/hooks/pre-commit
+        echo "✅ Installed traditional pre-commit hook"
+    fi
+
+    # Install pre-commit framework hooks (if pre-commit is available)
+    if command -v pre-commit >/dev/null 2>&1; then
+        pre-commit install
+        echo "✅ Installed pre-commit framework hooks"
+    else
+        echo "⚠️  pre-commit not found. Install with: pip install pre-commit"
+    fi
+
+    echo "🎉 Git hooks installation complete!"
+
+# Uninstall git hooks
+uninstall-hooks:
+    #!/usr/bin/env bash
+    cd "{{justfile_directory()}}"
+    echo "Uninstalling git hooks..."
+
+    # Remove traditional hooks
+    rm -f .git/hooks/pre-commit
+
+    # Uninstall pre-commit framework hooks
+    if command -v pre-commit >/dev/null 2>&1; then
+        pre-commit uninstall
+    fi
+
+    echo "✅ Git hooks uninstalled"
+
+# Check coverage manually
+check-coverage:
+    #!/usr/bin/env bash
+    cd "{{justfile_directory()}}"
+    python scripts/check-coverage.py
+
+# Run pre-commit checks manually
+pre-commit:
+    #!/usr/bin/env bash
+    cd "{{justfile_directory()}}"
+    if [ -f ".git/hooks/pre-commit" ]; then
+        ./.git/hooks/pre-commit
+    else
+        echo "❌ Pre-commit hook not installed. Run 'just install-hooks' first."
+        exit 1
+    fi
