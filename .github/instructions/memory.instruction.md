@@ -10,6 +10,8 @@ applyTo: '**'
 - Creating legitimate project files (like memory instructions, documentation, etc.) is acceptable and encouraged
 - Only create files that have a legitimate purpose in the project structure
 - Use existing project tools: `justfile` for running tests (`just test`, `just test-coverage`)
+- **ALWAYS show `git status` before committing** - Display what changes are staged for commit to review before proceeding
+- **Commit message style**: Simple changes get short messages only; bigger changes get commit body explaining what changed
 
 ## Development Guidelines
 
