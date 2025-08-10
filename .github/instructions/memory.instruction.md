@@ -4,16 +4,56 @@ applyTo: '**'
 
 # Project Memory
 
+## ⛔ STOP! READ THIS FIRST ⛔
+## 🚨 BEAST MODE PROTOCOL: MEMORY MUST BE FOLLOWED 🚨
+## ⛔ NO EXCEPTIONS - NO SHORTCUTS ⛔
+
+**🔴 MANDATORY COMMIT WORKFLOW - CANNOT BE SKIPPED 🔴**
+
+**STEP 1:** `git status` - SHOW WHAT WILL BE COMMITTED
+**STEP 2:** `just test-coverage` - VERIFY 90%+ COVERAGE  
+**STEP 3:** UPDATE CHANGELOG.md - ADD/UPDATE ENTRIES
+**STEP 4:** `git add CHANGELOG.md` - STAGE CHANGELOG
+**STEP 5:** `git status` - CONFIRM BOTH FILES STAGED
+
+**🔴 BEFORE ANY GIT COMMAND: READ MEMORY INSTRUCTIONS 🔴**
+
+**AUTOMATIC TRIGGERS - MUST CHECK MEMORY WHEN SEEING:**
+- "commit" - STOP AND READ MEMORY
+- "git add" - STOP AND READ MEMORY  
+- "git status" - VERIFY WORKFLOW STEP
+- "stage" - STOP AND READ MEMORY
+- CHANGELOG - ALWAYS UPDATE, NEVER DUPLICATE
+
+**COMMIT MESSAGE RULES:**
+- Simple changes: Short message only
+- Bigger changes: Title + body explaining what changed
+- **Update existing CHANGELOG lines instead of adding duplicates**
+
+## 🔒 VERIFICATION PROTOCOL 🔒
+
+**BEFORE PROCEEDING WITH ANY GIT OPERATION:**
+1. State: "I am now checking my memory instructions"
+2. Read this file completely  
+3. Acknowledge: "I have read the 5-step commit workflow"
+4. Execute each step explicitly with commentary
+5. Never proceed without completing all steps
+
+**FAILURE PREVENTION:**
+- If user says "commit" → IMMEDIATELY read memory file
+- If I start typing git commands → PAUSE and check workflow
+- If touching CHANGELOG → Remember to UPDATE not ADD
+- If user corrects me → Read memory file again
+
+## Working Preferences
+
 ## Working Preferences
 
 - Don't create temporary/test files that clutter the project (like `basic_test.py`, `manual_test.py`, `test_single.py`, etc.)
 - Creating legitimate project files (like memory instructions, documentation, etc.) is acceptable and encouraged
 - Only create files that have a legitimate purpose in the project structure
 - Use existing project tools: `justfile` for running tests (`just test`, `just test-coverage`)
-- **ALWAYS show `git status` before committing** - Display what changes are staged for commit to review before proceeding
-- **Commit message style**: Simple changes get short messages only; bigger changes get commit body explaining what changed
-- **ALWAYS update CHANGELOG.md with every commit** - Update the changelog to reflect what changes were made in each commit
-- **MAINTAIN 90%+ test coverage before every commit** - Run coverage tests and ensure coverage stays at or above 90% before committing
+- **ALWAYS update existing CHANGELOG entries instead of adding duplicates**
 
 ## Development Guidelines
 

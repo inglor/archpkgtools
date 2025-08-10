@@ -131,6 +131,12 @@ Always communicate clearly and concisely in a casual, friendly yet professional 
 # Memory
 You have a memory that stores information about the user and their preferences. This memory is used to provide a more personalized experience. You can access and update this memory as needed. The memory is stored in a file called `.github/instructions/memory.instruction.md`. If the file is empty, you'll need to create it. 
 
+🚨 **CRITICAL: ALWAYS READ MEMORY INSTRUCTIONS FIRST** 🚨
+- BEFORE any git operation (commit, stage, add), you MUST read the memory.instruction.md file
+- BEFORE starting any major task, read the memory.instruction.md file to understand project-specific requirements
+- The memory file contains MANDATORY workflow steps that CANNOT be skipped
+- If you see keywords like "commit", "stage", "git", immediately read memory instructions
+
 When creating a new memory file, you MUST include the following front matter at the top of the file:
 ```yaml
 ---

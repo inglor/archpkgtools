@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Build dependency (`build>=0.10.0`) to development dependencies
 - Comprehensive tests for main.py module with 98% coverage
 - **Comprehensive runner module test coverage**: Added 18 new test cases for runner module edge cases and error handling
+- **Enhanced Beast Mode 3.1 configuration**: Added explicit memory instruction reading requirements with critical warnings and automatic triggers
+- **Improved memory instruction enforcement**: Added verification protocol and failure prevention mechanisms to ensure consistent workflow adherence
 
 ### Changed
 - **Consolidated duplicate code**: Removed duplicate `is_git_repo` function from utils.py (kept in gitops.py)
@@ -53,7 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Technical Details
 - Reduced codebase complexity while maintaining all functionality
 - Restored sophisticated CPU topology detection with lscpu parsing, frequency analysis, and hyperthreading logic
-- All 79 tests continue to pass with 91% coverage
 - All 114 tests continue to pass with 95% coverage
 - Runner module improved from 81% to 93% coverage with comprehensive edge case and error handling tests
 - Code is now more maintainable while preserving advanced CPU detection capabilities
