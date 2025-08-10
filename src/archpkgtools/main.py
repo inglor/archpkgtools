@@ -120,8 +120,8 @@ def print_package_results(
             logger.info(f"  {bullet} {pkg}: {reason_text}")
 
 
-def main():
-    """Main entry point for archpkgtools."""
+def parse_arguments():
+    """Parse command line arguments."""
     parser = argparse.ArgumentParser(
         description="Check and upgrade Arch Linux packages using pkgctl"
     )
@@ -171,33 +171,15 @@ def main():
             "(0.0-1.0, default: 0.8 for 80%%)"
         ),
     )
+    return parser.parse_args()
 
-    args = parser.parse_args()
-    setup_logging(args.verbose)
+
+def validate_and_prepare_directories(directory_paths):
+    """Validate directory paths and return list of subdirectories to process."""
     logger = logging.getLogger(__name__)
 
-    # Validate worker_percent
-    if not 0.0 <= args.worker_percent <= 1.0:
-        logger.error("Worker percent must be between 0.0 and 1.0")
-        sys.exit(1)
-
-    # Set up colored output
-    use_colors = Colors.supports_color() and not args.no_color
-
-    # Check if SSH agent has keys loaded
-    if not args.no_git and not check_ssh_agent():
-        if args.ssh_add:
-            logger.info("Running ssh-add to add keys to SSH agent")
-            os.system("ssh-add")
-        else:
-            logger.warning(
-                "SSH agent has no keys loaded. Git operations requiring "
-                "authentication may fail. Use --ssh-add to add keys or "
-                "--no-git to skip Git operations."
-            )
-
     # Convert directory paths to absolute Path objects
-    directories = [Path(dir_path).absolute() for dir_path in args.directories]
+    directories = [Path(dir_path).absolute() for dir_path in directory_paths]
 
     # Validate directories
     valid_directories = []
@@ -223,17 +205,28 @@ def main():
         logger.error("No subdirectories found")
         sys.exit(1)
 
-    logger.info(f"Found {len(all_directories)} directories to process")
+    return all_directories
 
-    # Process all directories
-    start_time = time.time()
-    summary = run_all(
-        all_directories,
-        jobs=args.jobs,
-        skip_git=args.no_git,
-        worker_percent=args.worker_percent,
-    )
-    elapsed_time = time.time() - start_time
+
+def handle_ssh_setup(no_git, ssh_add):
+    """Handle SSH agent setup for Git operations."""
+    logger = logging.getLogger(__name__)
+
+    if not no_git and not check_ssh_agent():
+        if ssh_add:
+            logger.info("Running ssh-add to add keys to SSH agent")
+            os.system("ssh-add")
+        else:
+            logger.warning(
+                "SSH agent has no keys loaded. Git operations requiring "
+                "authentication may fail. Use --ssh-add to add keys or "
+                "--no-git to skip Git operations."
+            )
+
+
+def print_summary_stats(summary, use_colors, elapsed_time):
+    """Print processing summary statistics."""
+    logger = logging.getLogger(__name__)
 
     # Print summary
     processed_msg = (
@@ -256,74 +249,43 @@ def main():
     )
     logger.info(status_msg)
 
-    # Group packages by status
-    skipped_packages = []
-    failed_packages = []
-    upgraded_packages = []
 
-    for result in summary["results"]:
-        if result["skipped"]:
-            skipped_packages.append(
-                (result["dir"], result.get("skip_reason", "Unknown reason"))
-            )
-        elif result["failed"]:
-            failed_packages.append(
-                (result["dir"], result.get("error", "Unknown error"))
-            )
-        elif result["upgraded"]:
-            upgraded_packages.append(result["dir"])
+def main():
+    """Main entry point for archpkgtools."""
+    args = parse_arguments()
+    setup_logging(args.verbose)
+    logger = logging.getLogger(__name__)
 
-    # Print detailed summary with colors
-    if upgraded_packages:
-        header = format_with_color(
-            "Upgraded packages:", f"{Colors.GREEN}{Colors.BOLD}", use_colors
-        )
-        logger.info(header)
+    # Validate worker_percent
+    if not 0.0 <= args.worker_percent <= 1.0:
+        logger.error("Worker percent must be between 0.0 and 1.0")
+        sys.exit(1)
 
-        for pkg in sorted(upgraded_packages):
-            # Find version information
-            package_result = next(
-                (r for r in summary["results"] if r["dir"] == pkg), None
-            )
-            version_info = ""
-            if (
-                package_result
-                and package_result.get("local_version")
-                and package_result.get("upstream_version")
-            ):
-                local_ver = package_result["local_version"]
-                upstream_ver = package_result["upstream_version"]
-                if use_colors:
-                    version_info = (
-                        f" ({local_ver} → {Colors.GREEN}{upstream_ver}{Colors.RESET})"
-                    )
-                else:
-                    version_info = f" ({local_ver} → {upstream_ver})"
+    # Set up colored output
+    use_colors = Colors.supports_color() and not args.no_color
 
-            checkmark = format_with_color("✓", Colors.GREEN, use_colors)
-            logger.info(f"  {checkmark} {pkg}{version_info}")
+    # Handle SSH setup for Git operations
+    handle_ssh_setup(args.no_git, args.ssh_add)
 
-    if failed_packages:
-        header = format_with_color(
-            "Failed packages:", f"{Colors.RED}{Colors.BOLD}", use_colors
-        )
-        logger.warning(header)
+    # Validate and prepare directories
+    all_directories = validate_and_prepare_directories(args.directories)
+    logger.info(f"Found {len(all_directories)} directories to process")
 
-        for pkg, reason in sorted(failed_packages):
-            x_mark = format_with_color("✗", Colors.RED, use_colors)
-            pkg_name = format_with_color(pkg, Colors.BOLD, use_colors)
-            logger.warning(f"  {x_mark} {pkg_name}: {reason}")
+    # Process all directories
+    start_time = time.time()
+    summary = run_all(
+        all_directories,
+        jobs=args.jobs,
+        skip_git=args.no_git,
+        worker_percent=args.worker_percent,
+    )
+    elapsed_time = time.time() - start_time
 
-    if skipped_packages and args.verbose:
-        header = format_with_color(
-            "Skipped packages:", f"{Colors.YELLOW}{Colors.BOLD}", use_colors
-        )
-        logger.info(header)
+    # Print summary statistics
+    print_summary_stats(summary, use_colors, elapsed_time)
 
-        for pkg, reason in sorted(skipped_packages):
-            bullet = format_with_color("•", Colors.YELLOW, use_colors)
-            reason_text = format_with_color(reason, Colors.GRAY, use_colors)
-            logger.info(f"  {bullet} {pkg}: {reason_text}")
+    # Print detailed package results
+    print_package_results(summary, use_colors, args.verbose, logger)
 
     # Return exit code based on failures
     return 1 if summary["failed"] > 0 else 0

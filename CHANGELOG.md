@@ -33,7 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import order and organization
 - Consistent error handling patterns
 - Type hint coverage improvements
-- Configured ruff complexity threshold to 25 for better balance between code quality and practical function complexity
+- Configured ruff complexity threshold to 15 for balanced code quality enforcement
+- Reduced main function complexity by extracting helper functions for argument parsing, directory validation, SSH setup, and summary printing
 
 ### Technical Details
 - Reduced codebase complexity while maintaining all functionality
