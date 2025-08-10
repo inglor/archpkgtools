@@ -31,14 +31,6 @@ def setup_logging(verbose: bool = False) -> None:
         module_logger = logging.getLogger(logger_name)
         module_logger.setLevel(logging.DEBUG if verbose else logging.INFO)
 
-    # (Removed unconditional DEBUG set for cpu_topology and runner loggers)
-
-    # Log the logging setup itself
-    logger = logging.getLogger("archpkgtools.pkgops.utils")
-    logger.debug("Logging setup complete")
-    logger.debug(f"Root logger level: {logging.getLogger().getEffectiveLevel()}")
-    logger.debug(f"Verbose mode: {verbose}")
-
 
 def find_pkgbuild(directory: Path) -> Optional[Path]:
     """Find PKGBUILD file in directory."""
@@ -46,15 +38,10 @@ def find_pkgbuild(directory: Path) -> Optional[Path]:
     return pkgbuild if pkgbuild.exists() else None
 
 
-def is_git_repo(directory: Path) -> bool:
-    """Check if directory is a git repository."""
-    return (directory / ".git").exists()
-
-
 def format_duration(seconds: float) -> str:
     """Format duration in human-readable format."""
     if seconds < 1:
-        ms = Decimal(str(seconds * 1000)).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        ms = Decimal(str(seconds * 1000)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
         return f"{int(ms)}ms"
     elif seconds < 60:
         return f"{seconds:.1f}s"

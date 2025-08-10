@@ -64,7 +64,9 @@ def test_check_ssh_agent_failure(mock_env: os._Environ[str]) -> None:
         assert check_ssh_agent() is False
 
 
-def test_run_git_command_success(mock_directory: Path, mock_env: os._Environ[str]) -> None:
+def test_run_git_command_success(
+    mock_directory: Path, mock_env: os._Environ[str]
+) -> None:
     """Test run_git_command with successful execution."""
     with patch("subprocess.run") as mock_run:
         mock_process = MagicMock()
@@ -101,7 +103,9 @@ def test_run_git_command_no_ssh_auth_sock(mock_directory: Path) -> None:
         assert kwargs["env"]["GIT_TERMINAL_PROMPT"] == "0"
 
 
-def test_run_git_command_failure(mock_directory: Path, mock_env: os._Environ[str]) -> None:
+def test_run_git_command_failure(
+    mock_directory: Path, mock_env: os._Environ[str]
+) -> None:
     """Test run_git_command with failed execution."""
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = subprocess.CalledProcessError(
@@ -131,7 +135,9 @@ def test_reset_and_pull_not_git_repo(mock_directory: Path) -> None:
     assert reset_and_pull(mock_directory) is False
 
 
-def test_reset_and_pull_success(mock_directory: Path, mock_env: os._Environ[str]) -> None:
+def test_reset_and_pull_success(
+    mock_directory: Path, mock_env: os._Environ[str]
+) -> None:
     """Test successful reset_and_pull operation."""
     # Create .git directory
     git_dir = mock_directory / ".git"
@@ -152,7 +158,9 @@ def test_reset_and_pull_success(mock_directory: Path, mock_env: os._Environ[str]
             assert calls[1][0][1] == ["pull"]
 
 
-def test_reset_and_pull_auth_failure(mock_directory: Path, mock_env: os._Environ[str]) -> None:
+def test_reset_and_pull_auth_failure(
+    mock_directory: Path, mock_env: os._Environ[str]
+) -> None:
     """Test reset_and_pull with authentication failure."""
     # Create .git directory
     git_dir = mock_directory / ".git"
@@ -164,7 +172,7 @@ def test_reset_and_pull_auth_failure(mock_directory: Path, mock_env: os._Environ
         with patch("archpkgtools.pkgops.gitops.run_git_command") as mock_run_git:
             mock_run_git.side_effect = [
                 (True, ""),  # reset succeeds
-                (False, "could not read Username")  # pull fails with auth error
+                (False, "could not read Username"),  # pull fails with auth error
             ]
 
             assert reset_and_pull(mock_directory) is False

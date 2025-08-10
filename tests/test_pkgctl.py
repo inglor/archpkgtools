@@ -85,12 +85,14 @@ def test_pkgctl_version_check_success(mock_directory: Path) -> None:
     nvchecker_file = mock_directory / ".nvchecker.toml"
     nvchecker_file.touch()
 
-    mock_result = [{
-        "name": "test-package",
-        "local_version": "1.0.0",
-        "upstream_version": "1.1.0",
-        "out_of_date": True
-    }]
+    mock_result = [
+        {
+            "name": "test-package",
+            "local_version": "1.0.0",
+            "upstream_version": "1.1.0",
+            "out_of_date": True,
+        }
+    ]
 
     with patch("subprocess.run") as mock_run:
         mock_process = mock_run.return_value
@@ -146,20 +148,23 @@ def test_pkgctl_version_upgrade_failure(mock_directory: Path) -> None:
         assert pkgctl_version_upgrade(mock_directory) is False
 
 
-@pytest.mark.parametrize("result,expected", [
-    ({"out_of_date": True}, True),
-    ({"out_of_date": False}, False),
-    ({"outdated": True}, True),
-    ({"outdated": False}, False),
-    ({"status": "outdated"}, True),
-    ({"status": "up-to-date"}, False),
-    ({"local_version": "1.0.0", "upstream_version": "1.1.0"}, True),
-    ({"local_version": "1.0.0", "upstream_version": "1.0.0"}, False),
-    ({"current_version": "1.0.0", "latest_version": "1.1.0"}, True),
-    ({"current_version": "1.0.0", "latest_version": "1.0.0"}, False),
-    ({}, False),
-    (None, False),
-])
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        ({"out_of_date": True}, True),
+        ({"out_of_date": False}, False),
+        ({"outdated": True}, True),
+        ({"outdated": False}, False),
+        ({"status": "outdated"}, True),
+        ({"status": "up-to-date"}, False),
+        ({"local_version": "1.0.0", "upstream_version": "1.1.0"}, True),
+        ({"local_version": "1.0.0", "upstream_version": "1.0.0"}, False),
+        ({"current_version": "1.0.0", "latest_version": "1.1.0"}, True),
+        ({"current_version": "1.0.0", "latest_version": "1.0.0"}, False),
+        ({}, False),
+        (None, False),
+    ],
+)
 def test_needs_update(result: Dict[str, Any], expected: bool) -> None:
     """Test needs_update with various inputs."""
     assert needs_update(result) is expected

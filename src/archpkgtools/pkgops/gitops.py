@@ -5,7 +5,6 @@ import logging
 import os
 import subprocess
 from pathlib import Path
-from typing import Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +32,7 @@ def check_ssh_agent() -> bool:
         return False
 
 
-def run_git_command(directory: Path, command: "list[str]") -> Tuple[bool, str]:
+def run_git_command(directory: Path, command: "list[str]") -> "tuple[bool, str]":
     """Run a git command in the specified directory."""
     try:
         # Create environment with GIT_SSH_COMMAND to avoid password prompts

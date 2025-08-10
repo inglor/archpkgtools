@@ -23,26 +23,101 @@ class Colors:
     GREEN = "\033[32m"
     YELLOW = "\033[33m"
     BLUE = "\033[34m"
-    MAGENTA = "\033[35m"
-    CYAN = "\033[36m"
     GRAY = "\033[90m"
 
     @staticmethod
     def supports_color():
         """Check if the terminal supports color output."""
-        # Check if NO_COLOR environment variable exists
-        if os.environ.get("NO_COLOR"):
-            return False
+        return (
+            not os.environ.get("NO_COLOR")
+            and sys.stdout.isatty()
+            and os.environ.get("TERM") not in ["dumb", "unknown"]
+        )
 
-        # Check if output is a terminal
-        if not sys.stdout.isatty():
-            return False
 
-        # Check for specific terminals that support color
-        if os.environ.get("TERM") in ["dumb", "unknown"]:
-            return False
+def format_with_color(text: str, color: str, use_colors: bool) -> str:
+    """Format text with color if colors are enabled."""
+    return f"{color}{text}{Colors.RESET}" if use_colors else text
 
-        return True
+
+def print_package_results(
+    summary: dict, use_colors: bool, verbose: bool, logger
+) -> None:
+    """Print detailed package results."""
+    # Group packages by status
+    skipped_packages = []
+    failed_packages = []
+    upgraded_packages = []
+
+    for result in summary["results"]:
+        if result["skipped"]:
+            skipped_packages.append(
+                (result["dir"], result.get("skip_reason", "Unknown reason"))
+            )
+        elif result["failed"]:
+            failed_packages.append(
+                (result["dir"], result.get("error", "Unknown error"))
+            )
+        elif result["upgraded"]:
+            upgraded_packages.append(result["dir"])
+
+    # Print detailed summary with colors
+    if upgraded_packages:
+        header = format_with_color(
+            "Upgraded packages:",
+            f"{Colors.GREEN}{Colors.BOLD}",
+            use_colors,
+        )
+        logger.info(header)
+
+        for pkg in sorted(upgraded_packages):
+            # Find version information
+            package_result = next(
+                (r for r in summary["results"] if r["dir"] == pkg), None
+            )
+            version_info = ""
+            if (
+                package_result
+                and package_result.get("local_version")
+                and package_result.get("upstream_version")
+            ):
+                local_ver = package_result["local_version"]
+                upstream_ver = package_result["upstream_version"]
+                if use_colors:
+                    version_info = (
+                        f" ({local_ver} → {Colors.GREEN}{upstream_ver}{Colors.RESET})"
+                    )
+                else:
+                    version_info = f" ({local_ver} → {upstream_ver})"
+
+            checkmark = format_with_color("✓", Colors.GREEN, use_colors)
+            logger.info(f"  {checkmark} {pkg}{version_info}")
+
+    if failed_packages:
+        header = format_with_color(
+            "Failed packages:",
+            f"{Colors.RED}{Colors.BOLD}",
+            use_colors,
+        )
+        logger.warning(header)
+
+        for pkg, reason in sorted(failed_packages):
+            x_mark = format_with_color("✗", Colors.RED, use_colors)
+            pkg_name = format_with_color(pkg, Colors.BOLD, use_colors)
+            logger.warning(f"  {x_mark} {pkg_name}: {reason}")
+
+    if skipped_packages and verbose:
+        header = format_with_color(
+            "Skipped packages:",
+            f"{Colors.YELLOW}{Colors.BOLD}",
+            use_colors,
+        )
+        logger.info(header)
+
+        for pkg, reason in sorted(skipped_packages):
+            bullet = format_with_color("•", Colors.YELLOW, use_colors)
+            reason_text = format_with_color(reason, Colors.GRAY, use_colors)
+            logger.info(f"  {bullet} {pkg}: {reason_text}")
 
 
 def main():
@@ -91,7 +166,10 @@ def main():
         "--worker-percent",
         type=float,
         default=0.8,
-        help="Percentage of CPU cores to use for workers (0.0-1.0, default: 0.8 for 80%%)",
+        help=(
+            "Percentage of CPU cores to use for workers "
+            "(0.0-1.0, default: 0.8 for 80%%)"
+        ),
     )
 
     args = parser.parse_args()
@@ -149,7 +227,12 @@ def main():
 
     # Process all directories
     start_time = time.time()
-    summary = run_all(all_directories, jobs=args.jobs, skip_git=args.no_git, worker_percent=args.worker_percent)
+    summary = run_all(
+        all_directories,
+        jobs=args.jobs,
+        skip_git=args.no_git,
+        worker_percent=args.worker_percent,
+    )
     elapsed_time = time.time() - start_time
 
     # Print summary
@@ -159,17 +242,13 @@ def main():
     )
     logger.info(processed_msg)
 
-    # Add color to the summary counts
-    if use_colors:
-        checked_text = f"{Colors.BLUE}{summary['checked']}{Colors.RESET}"
-        upgraded_text = f"{Colors.GREEN}{summary['upgraded']}{Colors.RESET}"
-        failed_text = f"{Colors.RED}{summary['failed']}{Colors.RESET}"
-        skipped_text = f"{Colors.YELLOW}{summary['skipped']}{Colors.RESET}"
-    else:
-        checked_text = summary["checked"]
-        upgraded_text = summary["upgraded"]
-        failed_text = summary["failed"]
-        skipped_text = summary["skipped"]
+    # Print summary with colors
+    checked_text = format_with_color(str(summary["checked"]), Colors.BLUE, use_colors)
+    upgraded_text = format_with_color(
+        str(summary["upgraded"]), Colors.GREEN, use_colors
+    )
+    failed_text = format_with_color(str(summary["failed"]), Colors.RED, use_colors)
+    skipped_text = format_with_color(str(summary["skipped"]), Colors.YELLOW, use_colors)
 
     status_msg = (
         f"Checked: {checked_text}, Upgraded: {upgraded_text}, "
@@ -196,13 +275,13 @@ def main():
 
     # Print detailed summary with colors
     if upgraded_packages:
-        header = "Upgraded packages:"
-        if use_colors:
-            header = f"{Colors.GREEN}{Colors.BOLD}{header}{Colors.RESET}"
+        header = format_with_color(
+            "Upgraded packages:", f"{Colors.GREEN}{Colors.BOLD}", use_colors
+        )
         logger.info(header)
 
         for pkg in sorted(upgraded_packages):
-            # Find the package result to get version information
+            # Find version information
             package_result = next(
                 (r for r in summary["results"] if r["dir"] == pkg), None
             )
@@ -214,45 +293,37 @@ def main():
             ):
                 local_ver = package_result["local_version"]
                 upstream_ver = package_result["upstream_version"]
-                version_info = f" ({local_ver} → {upstream_ver})"
-
-            checkmark = "✓"
-            if use_colors:
-                checkmark = f"{Colors.GREEN}{checkmark}{Colors.RESET}"
-                if version_info and package_result:
-                    local_ver = package_result["local_version"]
-                    upstream_ver = package_result["upstream_version"]
+                if use_colors:
                     version_info = (
-                        f" ({local_ver} → {Colors.GREEN}"
-                        f"{upstream_ver}{Colors.RESET})"
+                        f" ({local_ver} → {Colors.GREEN}{upstream_ver}{Colors.RESET})"
                     )
+                else:
+                    version_info = f" ({local_ver} → {upstream_ver})"
+
+            checkmark = format_with_color("✓", Colors.GREEN, use_colors)
             logger.info(f"  {checkmark} {pkg}{version_info}")
 
     if failed_packages:
-        header = "Failed packages:"
-        if use_colors:
-            header = f"{Colors.RED}{Colors.BOLD}{header}{Colors.RESET}"
+        header = format_with_color(
+            "Failed packages:", f"{Colors.RED}{Colors.BOLD}", use_colors
+        )
         logger.warning(header)
 
         for pkg, reason in sorted(failed_packages):
-            x_mark = "✗"
-            if use_colors:
-                x_mark = f"{Colors.RED}{x_mark}{Colors.RESET}"
-                pkg = f"{Colors.BOLD}{pkg}{Colors.RESET}"
-            logger.warning(f"  {x_mark} {pkg}: {reason}")
+            x_mark = format_with_color("✗", Colors.RED, use_colors)
+            pkg_name = format_with_color(pkg, Colors.BOLD, use_colors)
+            logger.warning(f"  {x_mark} {pkg_name}: {reason}")
 
     if skipped_packages and args.verbose:
-        header = "Skipped packages:"
-        if use_colors:
-            header = f"{Colors.YELLOW}{Colors.BOLD}{header}{Colors.RESET}"
+        header = format_with_color(
+            "Skipped packages:", f"{Colors.YELLOW}{Colors.BOLD}", use_colors
+        )
         logger.info(header)
 
         for pkg, reason in sorted(skipped_packages):
-            bullet = "•"
-            if use_colors:
-                bullet = f"{Colors.YELLOW}{bullet}{Colors.RESET}"
-                reason = f"{Colors.GRAY}{reason}{Colors.RESET}"
-            logger.info(f"  {bullet} {pkg}: {reason}")
+            bullet = format_with_color("•", Colors.YELLOW, use_colors)
+            reason_text = format_with_color(reason, Colors.GRAY, use_colors)
+            logger.info(f"  {bullet} {pkg}: {reason_text}")
 
     # Return exit code based on failures
     return 1 if summary["failed"] > 0 else 0

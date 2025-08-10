@@ -67,6 +67,9 @@ select = [
     "TCH",  # flake8-type-checking
 ]
 
+[tool.ruff.lint.mccabe]
+max-complexity = 25
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

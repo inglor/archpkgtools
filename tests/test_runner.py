@@ -50,20 +50,20 @@ def test_process_single_package_git_failure(mock_package_dir: Path) -> None:
         result = processor.process_single_package(mock_package_dir)
 
         assert result["failed"] is True
-        assert "git repository" in result["error"]
+        assert "Git reset/pull failed" in result["error"]
 
 
 def test_process_single_package_skip_git(mock_package_dir: Path) -> None:
     """Test process_single_package with git operations skipped."""
     processor = PackageProcessor(skip_git=True)
 
-    with patch("archpkgtools.pkgops.runner.reset_and_pull") as mock_reset_pull, \
-         patch("archpkgtools.pkgops.runner.pkgctl_version_check") as mock_version_check:
-
+    with patch("archpkgtools.pkgops.runner.reset_and_pull") as mock_reset_pull, patch(
+        "archpkgtools.pkgops.runner.pkgctl_version_check"
+    ) as mock_version_check:
         mock_version_check.return_value = {
             "local_version": "1.0.0",
             "upstream_version": "1.0.0",
-            "out_of_date": False
+            "out_of_date": False,
         }
 
         result = processor.process_single_package(mock_package_dir)
@@ -91,14 +91,17 @@ def test_process_single_package_needs_update_success(mock_package_dir: Path) -> 
     """Test process_single_package with successful update."""
     processor = PackageProcessor(skip_git=True)
 
-    with patch("archpkgtools.pkgops.runner.pkgctl_version_check") as mock_version_check, \
-         patch("archpkgtools.pkgops.runner.needs_update") as mock_needs_update, \
-         patch("archpkgtools.pkgops.runner.pkgctl_version_upgrade") as mock_upgrade:
-
+    with patch(
+        "archpkgtools.pkgops.runner.pkgctl_version_check"
+    ) as mock_version_check, patch(
+        "archpkgtools.pkgops.runner.needs_update"
+    ) as mock_needs_update, patch(
+        "archpkgtools.pkgops.runner.pkgctl_version_upgrade"
+    ) as mock_upgrade:
         mock_version_check.return_value = {
             "local_version": "1.0.0",
             "upstream_version": "1.1.0",
-            "out_of_date": True
+            "out_of_date": True,
         }
         mock_needs_update.return_value = True
         mock_upgrade.return_value = True
@@ -116,14 +119,17 @@ def test_process_single_package_upgrade_failure(mock_package_dir: Path) -> None:
     """Test process_single_package with upgrade failure."""
     processor = PackageProcessor(skip_git=True)
 
-    with patch("archpkgtools.pkgops.runner.pkgctl_version_check") as mock_version_check, \
-         patch("archpkgtools.pkgops.runner.needs_update") as mock_needs_update, \
-         patch("archpkgtools.pkgops.runner.pkgctl_version_upgrade") as mock_upgrade:
-
+    with patch(
+        "archpkgtools.pkgops.runner.pkgctl_version_check"
+    ) as mock_version_check, patch(
+        "archpkgtools.pkgops.runner.needs_update"
+    ) as mock_needs_update, patch(
+        "archpkgtools.pkgops.runner.pkgctl_version_upgrade"
+    ) as mock_upgrade:
         mock_version_check.return_value = {
             "local_version": "1.0.0",
             "upstream_version": "1.1.0",
-            "out_of_date": True
+            "out_of_date": True,
         }
         mock_needs_update.return_value = True
         mock_upgrade.return_value = False
@@ -149,8 +155,9 @@ def test_run_all_empty_directories() -> None:
 
 def test_run_all_single_directory(mock_package_dir: Path) -> None:
     """Test run_all with a single directory."""
-    with patch("archpkgtools.pkgops.runner.PackageProcessor") as MockProcessor, \
-         patch("archpkgtools.pkgops.runner.get_optimal_worker_count") as mock_worker_count:
+    with patch("archpkgtools.pkgops.runner.PackageProcessor") as MockProcessor, patch(
+        "archpkgtools.pkgops.runner.get_optimal_worker_count"
+    ) as mock_worker_count:
         mock_processor = MagicMock()
         MockProcessor.return_value = mock_processor
         mock_worker_count.return_value = 4  # Simulate 4 big cores
@@ -164,12 +171,14 @@ def test_run_all_single_directory(mock_package_dir: Path) -> None:
             "skipped": False,
             "skip_reason": None,
             "local_version": "1.0.0",
-            "upstream_version": "1.1.0"
+            "upstream_version": "1.1.0",
         }
 
         # Test with default settings (all cores)
         result = run_all([mock_package_dir])
-        mock_worker_count.assert_called_with(include_little_cores=True, worker_percent=0.8)
+        mock_worker_count.assert_called_with(
+            include_little_cores=True, worker_percent=0.8
+        )
         assert result["total_processed"] == 1
         assert result["checked"] == 1
         assert result["upgraded"] == 1
@@ -179,7 +188,9 @@ def test_run_all_single_directory(mock_package_dir: Path) -> None:
 
         # Test with P-cores only (explicitly disabled E-cores)
         result = run_all([mock_package_dir], use_all_cores=False)
-        mock_worker_count.assert_called_with(include_little_cores=False, worker_percent=0.8)
+        mock_worker_count.assert_called_with(
+            include_little_cores=False, worker_percent=0.8
+        )
 
 
 def test_run_all_multiple_directories(mock_package_dir: Path) -> None:
@@ -211,7 +222,7 @@ def test_run_all_multiple_directories(mock_package_dir: Path) -> None:
                     "skipped": False,
                     "skip_reason": None,
                     "local_version": "1.0.0",
-                    "upstream_version": "1.1.0"
+                    "upstream_version": "1.1.0",
                 }
             elif directory == pkg2:
                 return {
@@ -223,7 +234,7 @@ def test_run_all_multiple_directories(mock_package_dir: Path) -> None:
                     "skipped": False,
                     "skip_reason": None,
                     "local_version": "1.0.0",
-                    "upstream_version": "1.0.0"
+                    "upstream_version": "1.0.0",
                 }
             else:  # pkg3
                 return {
@@ -235,7 +246,7 @@ def test_run_all_multiple_directories(mock_package_dir: Path) -> None:
                     "skipped": False,
                     "skip_reason": None,
                     "local_version": None,
-                    "upstream_version": None
+                    "upstream_version": None,
                 }
 
         mock_processor.process_single_package.side_effect = side_effect

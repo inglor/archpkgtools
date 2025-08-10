@@ -5,12 +5,12 @@ import json
 import logging
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
 
-def run_command(command: "list[str]", cwd: Path) -> Tuple[bool, str]:
+def run_command(command: "list[str]", cwd: Path) -> "tuple[bool, str]":
     """Run a shell command and return success status and output."""
     try:
         result = subprocess.run(
@@ -47,7 +47,7 @@ def pkgctl_version_check(directory: Path) -> Optional[Dict[str, Any]]:
         # The output is a list with at least one item for the package
         if isinstance(result, list) and len(result) > 0:
             return result[0]  # Return the first package entry
-        return result
+        return result if isinstance(result, dict) else None
     except json.JSONDecodeError as e:
         logger.error(f"Failed to parse pkgctl output in {directory}: {e}")
         return None

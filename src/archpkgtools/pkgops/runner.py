@@ -3,27 +3,11 @@
 
 import logging
 import os
-import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from tqdm import tqdm
-
-# Add explicit imports for CPU topology
-try:
-    from archpkgtools.pkgops.cpu_topology import (
-        get_cpu_topology,
-        get_optimal_worker_count,
-    )
-    HAVE_CPU_TOPOLOGY = True
-    logger = logging.getLogger("archpkgtools.pkgops.runner")
-    logger.debug("CPU topology module imported successfully at startup")
-except ImportError as e:
-    HAVE_CPU_TOPOLOGY = False
-    logger = logging.getLogger("archpkgtools.pkgops.runner")
-    logger.error(f"Failed to import CPU topology module: {e}")
-    logger.debug(f"sys.path: {sys.path}")
 
 from .gitops import is_git_repo, reset_and_pull
 from .pkgctl import (
@@ -34,30 +18,35 @@ from .pkgctl import (
     pkgctl_version_upgrade,
 )
 
+# Import CPU topology functions
+try:
+    from archpkgtools.pkgops.cpu_topology import (
+        get_cpu_topology,
+        get_optimal_worker_count,
+    )
 
-def _log_debug_startup() -> None:
-    """Log debug information at startup."""
-    try:
-        import os
-        logger.debug("=== Debug Info ===")
-        logger.debug(f"PYTHONPATH: {os.environ.get('PYTHONPATH', 'not set')}")
-        logger.debug(f"Current module: {__name__}")
-        logger.debug(f"Logger effective level: {logger.getEffectiveLevel()}")
-        logger.debug(f"Root logger level: {logging.getLogger().getEffectiveLevel()}")
-        logger.debug("=================")
-    except Exception as e:
-        logger.error(f"Error in debug logging: {e}")
+    HAVE_CPU_TOPOLOGY = True
+except ImportError:
+    HAVE_CPU_TOPOLOGY = False
+
+    # Define dummy functions for type checking
+    def get_cpu_topology() -> "tuple[list[int], list[int]]":
+        return [], []
+
+    def get_optimal_worker_count(
+        include_little_cores: bool = False, worker_percent: float = 0.8
+    ) -> int:
+        return os.cpu_count() or 1
+
+
+logger = logging.getLogger("archpkgtools.pkgops.runner")
 
 
 class PackageProcessor:
     """Process packages with configurable behavior."""
 
     def __init__(self, skip_git: bool = False):
-        """Initialize processor with options.
-
-        Args:
-            skip_git: If True, skip all Git operations
-        """
+        """Initialize processor with options."""
         self.skip_git = skip_git
 
     def process_single_package(self, directory: Path) -> Dict[str, Any]:
@@ -75,28 +64,26 @@ class PackageProcessor:
         }
 
         try:
-            logger.debug(f"Processing {directory.name}")
-
-            # Check if directory has PKGBUILD
+            # Check for PKGBUILD
             if not has_pkgbuild(directory):
                 result["skipped"] = True
                 result["skip_reason"] = "No PKGBUILD found"
                 return result
 
-            # Reset and pull if it's a git repo (unless skipped)
+            # Git operations (unless skipped)
             if not self.skip_git and is_git_repo(directory):
                 if not reset_and_pull(directory):
                     result["failed"] = True
-                    result["error"] = "Failed to reset and pull git repository"
+                    result["error"] = "Git reset/pull failed"
                     return result
 
-            # Check if .nvchecker.toml exists
+            # Check for .nvchecker.toml
             if not has_nvchecker(directory):
                 result["skipped"] = True
                 result["skip_reason"] = "No .nvchecker.toml found"
                 return result
 
-            # Run pkgctl version check
+            # Run version check
             version_check_result = pkgctl_version_check(directory)
             if version_check_result is None:
                 result["failed"] = True
@@ -110,26 +97,11 @@ class PackageProcessor:
 
             # Check if update is needed
             if needs_update(version_check_result):
-                logger.debug(
-                    "Package %s needs update: %s → %s",
-                    directory.name,
-                    result["local_version"],
-                    result["upstream_version"]
-                )
-
-                # Run pkgctl version upgrade
                 if pkgctl_version_upgrade(directory):
                     result["upgraded"] = True
-                    logger.debug(f"Successfully upgraded {directory.name}")
                 else:
                     result["failed"] = True
                     result["error"] = "pkgctl version upgrade failed"
-            else:
-                logger.debug(
-                    "Package %s is up to date (%s)",
-                    directory.name,
-                    result["local_version"]
-                )
 
         except Exception as e:
             logger.error(f"Error processing {directory.name}: {e}")
@@ -144,7 +116,7 @@ def run_all(
     jobs: Optional[int] = None,
     skip_git: bool = False,
     use_all_cores: bool = True,
-    worker_percent: float = 0.8
+    worker_percent: float = 0.8,
 ) -> Dict[str, Any]:
     """Run package operations on all directories with progress bar.
 
@@ -152,40 +124,31 @@ def run_all(
         directories: List of directories to process
         jobs: Number of parallel jobs (defaults to number of big cores)
         skip_git: If True, skip all Git operations
-        use_all_cores: If True, use both big and little cores. 
+        use_all_cores: If True, use both big and little cores.
                       Default is False (use only big cores).
         worker_percent: Percentage of cores to use (0.0-1.0, default 0.8 for 80%)
     """
-    _log_debug_startup()
     logger.info(f"Processing {len(directories)} directories")
-    logger.debug("Determining number of worker threads...")
 
     if jobs is None:
         if HAVE_CPU_TOPOLOGY:
-            # First get and log the CPU topology
-            logger.debug("Getting CPU topology...")
             try:
                 big_cores, little_cores = get_cpu_topology()
-                logger.info("CPU Topology:")
-                logger.info(f"  Performance cores: {len(big_cores)} threads {big_cores}")
-                logger.info(f"  Efficiency cores: {len(little_cores)} cores {little_cores}")
-
-                # Now get the worker count
-                logger.debug("Calculating worker count...")
-                jobs = get_optimal_worker_count(include_little_cores=use_all_cores, worker_percent=worker_percent)
-                percent_text = f"{int(worker_percent * 100)}%"
-                logger.info(f"Using {jobs} worker threads ({percent_text} of {'all cores' if use_all_cores else 'P-cores only'})")
+                logger.info(
+                    f"CPU: {len(big_cores)} P-cores, {len(little_cores)} E-cores"
+                )
+                jobs = get_optimal_worker_count(
+                    include_little_cores=use_all_cores,
+                    worker_percent=worker_percent,
+                )
+                logger.info(f"Using {jobs} worker threads")
             except Exception as e:
                 logger.error(f"Failed to determine CPU topology: {e}")
-                logger.debug("Stack trace:", exc_info=True)
-                # Fallback to using cpu_count
                 jobs = os.cpu_count() or 1
-                logger.info(f"Falling back to {jobs} workers based on cpu_count()")
+                logger.info(f"Falling back to {jobs} workers")
         else:
-            # CPU topology module not available
-            logger.warning("CPU topology detection not available")
             jobs = os.cpu_count() or 1
-            logger.info(f"Using {jobs} workers based on cpu_count()")
+            logger.info(f"Using {jobs} workers (CPU topology detection unavailable)")
 
     processor = PackageProcessor(skip_git=skip_git)
 

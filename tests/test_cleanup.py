@@ -12,6 +12,7 @@ def dummy_dir():
     dir_mock.name = "dummy"
     return dir_mock
 
+
 @patch("archpkgtools.pkgops.cleanup.shutil.rmtree")
 def test_clean_build_artifacts_removes_dirs(mock_rmtree, dummy_dir):
     # Explicitly mock src/ and pkg/ as directories
@@ -39,6 +40,7 @@ def test_clean_build_artifacts_removes_dirs(mock_rmtree, dummy_dir):
         mock_rmtree.assert_any_call(src_dir)
         mock_rmtree.assert_any_call(pkg_dir)
         assert mock_rmtree.call_count == 2
+
 
 @patch("archpkgtools.pkgops.cleanup.shutil.rmtree")
 def test_clean_build_artifacts_removes_files(mock_rmtree, dummy_dir):
@@ -69,6 +71,7 @@ def test_clean_build_artifacts_removes_files(mock_rmtree, dummy_dir):
         assert mock_file2.unlink.called
         assert not mock_rmtree.called
 
+
 def test_clean_build_artifacts_nothing_to_clean(dummy_dir):
     # No files or dirs to clean
     fake_dir = MagicMock(spec=Path)
@@ -79,6 +82,7 @@ def test_clean_build_artifacts_nothing_to_clean(dummy_dir):
     with patch.object(dummy_dir, "glob", return_value=[]):
         result = cleanup.clean_build_artifacts(dummy_dir)
         assert result is True
+
 
 def test_clean_build_artifacts_exception(dummy_dir):
     # Simulate exception in glob

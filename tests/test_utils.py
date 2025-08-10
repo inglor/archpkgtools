@@ -9,7 +9,6 @@ import pytest
 from archpkgtools.pkgops.utils import (
     find_pkgbuild,
     format_duration,
-    is_git_repo,
     setup_logging,
 )
 
@@ -53,27 +52,17 @@ def test_find_pkgbuild_not_exists(mock_directory: Path) -> None:
     assert result is None
 
 
-def test_is_git_repo_true(mock_directory: Path) -> None:
-    """Test is_git_repo when .git directory exists."""
-    git_dir = mock_directory / ".git"
-    git_dir.mkdir()
-
-    assert is_git_repo(mock_directory) is True
-
-
-def test_is_git_repo_false(mock_directory: Path) -> None:
-    """Test is_git_repo when .git directory does not exist."""
-    assert is_git_repo(mock_directory) is False
-
-
-@pytest.mark.parametrize("seconds,expected", [
-    (0.123, "123ms"),
-    (0.0045, "5ms"),  # rounds to nearest ms
-    (1.5, "1.5s"),
-    (45.7, "45.7s"),
-    (65.3, "1m 5.3s"),
-    (3661.7, "61m 1.7s"),
-])
+@pytest.mark.parametrize(
+    ("seconds", "expected"),
+    [
+        (0.123, "123ms"),
+        (0.0045, "5ms"),  # rounds to nearest ms
+        (1.5, "1.5s"),
+        (45.7, "45.7s"),
+        (65.3, "1m 5.3s"),
+        (3661.7, "61m 1.7s"),
+    ],
+)
 def test_format_duration(seconds: float, expected: str) -> None:
     """Test format_duration with various inputs."""
     assert format_duration(seconds) == expected

@@ -8,25 +8,33 @@ from typing import List, Tuple
 
 logger = logging.getLogger("archpkgtools.pkgops.cpu_topology")
 
-def _parse_lscpu_output(require_core_column: bool = True) -> List[Tuple[int, int, float]]:
+
+def _parse_lscpu_output(
+    require_core_column: bool = True,
+) -> List[Tuple[int, int, float]]:
     """Parse lscpu output and return list of (cpu, core, maxmhz) tuples."""
     try:
-        result = subprocess.run(["lscpu", "--all", "--extended"], capture_output=True, text=True, check=True)
+        result = subprocess.run(
+            ["lscpu", "--all", "--extended"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
         lines = result.stdout.splitlines()
 
         # Find header and column indices
         cpu_idx = core_idx = maxmhz_idx = None
         for line in lines:
-            if 'CPU' in line and 'MAXMHZ' in line:
+            if "CPU" in line and "MAXMHZ" in line:
                 # Check if CORE column is required and present
-                if require_core_column and 'CORE' not in line:
+                if require_core_column and "CORE" not in line:
                     continue
 
                 header = line.strip().split()
-                cpu_idx = header.index('CPU')
+                cpu_idx = header.index("CPU")
                 if require_core_column:
-                    core_idx = header.index('CORE')
-                maxmhz_idx = header.index('MAXMHZ')
+                    core_idx = header.index("CORE")
+                maxmhz_idx = header.index("MAXMHZ")
                 break
 
         required_indices = [cpu_idx, maxmhz_idx]
@@ -60,7 +68,9 @@ def _parse_lscpu_output(require_core_column: bool = True) -> List[Tuple[int, int
         return []
 
 
-def _detect_cores_from_lscpu(use_hyperthreading: bool = True) -> Tuple[List[int], List[int]]:
+def _detect_cores_from_lscpu(
+    use_hyperthreading: bool = True,
+) -> Tuple[List[int], List[int]]:
     """Detect P-cores and E-cores using lscpu data."""
     cpu_data = _parse_lscpu_output(require_core_column=use_hyperthreading)
     if not cpu_data:
@@ -72,7 +82,9 @@ def _detect_cores_from_lscpu(use_hyperthreading: bool = True) -> Tuple[List[int]
         return _analyze_frequency_data(cpu_data)
 
 
-def _analyze_hyperthreading_data(cpu_data: List[Tuple[int, int, float]]) -> Tuple[List[int], List[int]]:
+def _analyze_hyperthreading_data(
+    cpu_data: List[Tuple[int, int, float]],
+) -> Tuple[List[int], List[int]]:
     """Analyze CPU data using hyperthreading logic."""
     # Group by core id
     core_groups = {}
@@ -84,7 +96,7 @@ def _analyze_hyperthreading_data(cpu_data: List[Tuple[int, int, float]]) -> Tupl
     p_cores = []
     e_cores = []
 
-    for core, cpu_list in core_groups.items():
+    for _core, cpu_list in core_groups.items():
         cpus = [cpu for cpu, mhz in cpu_list]
         if len(cpus) == 2:
             # Hyperthreaded: P-core
@@ -105,11 +117,13 @@ def _analyze_hyperthreading_data(cpu_data: List[Tuple[int, int, float]]) -> Tupl
     return p_cores, e_cores
 
 
-def _analyze_frequency_data(cpu_data: List[Tuple[int, int, float]]) -> Tuple[List[int], List[int]]:
+def _analyze_frequency_data(
+    cpu_data: List[Tuple[int, int, float]],
+) -> Tuple[List[int], List[int]]:
     """Analyze CPU data using frequency-based grouping."""
     # Group CPUs by frequency
     freq_groups = {}
-    for cpu, core, mhz in cpu_data:
+    for cpu, _core, mhz in cpu_data:
         if mhz not in freq_groups:
             freq_groups[mhz] = []
         freq_groups[mhz].append(cpu)
@@ -118,7 +132,9 @@ def _analyze_frequency_data(cpu_data: List[Tuple[int, int, float]]) -> Tuple[Lis
     freq_items = sorted(freq_groups.items(), key=lambda x: len(x[1]), reverse=True)
 
     if len(freq_items) < 2:
-        logger.warning("lscpu frequency detection: could not detect distinct P/E core frequencies")
+        logger.warning(
+            "lscpu frequency detection: could not detect distinct P/E core frequencies"
+        )
         return [], []
 
     # Higher frequency = P-cores, lower frequency = E-cores
@@ -138,9 +154,12 @@ def _analyze_frequency_data(cpu_data: List[Tuple[int, int, float]]) -> Tuple[Lis
     )
     return p_cores, e_cores
 
-def get_optimal_worker_count(include_little_cores: bool = False, worker_percent: float = 0.8) -> int:
+
+def get_optimal_worker_count(
+    include_little_cores: bool = False, worker_percent: float = 0.8
+) -> int:
     """Get the optimal number of worker threads based on CPU topology.
-    
+
     Args:
         include_little_cores: Whether to include E-cores in the calculation
         worker_percent: Percentage of cores to use (0.0-1.0, default 0.8 for 80%)
@@ -149,19 +168,28 @@ def get_optimal_worker_count(include_little_cores: bool = False, worker_percent:
 
     # Calculate percentage of each core type
     p_core_workers = max(1, int(len(big_cores) * worker_percent))
-    e_core_workers = max(1, int(len(little_cores) * worker_percent)) if little_cores else 0
+    e_core_workers = (
+        max(1, int(len(little_cores) * worker_percent)) if little_cores else 0
+    )
 
     percent_text = f"{int(worker_percent * 100)}%"
 
     if include_little_cores and little_cores:
         worker_count = p_core_workers + e_core_workers
-        logger.debug(f"Using {percent_text} of all cores: {worker_count} workers "
-                    f"({p_core_workers}/{len(big_cores)} P-cores + {e_core_workers}/{len(little_cores)} E-cores)")
+        logger.debug(
+            f"Using {percent_text} of all cores: {worker_count} workers "
+            f"({p_core_workers}/{len(big_cores)} P-cores + "
+            f"{e_core_workers}/{len(little_cores)} E-cores)"
+        )
     else:
         worker_count = p_core_workers
-        logger.debug(f"Using {percent_text} of P-cores: {worker_count} workers ({p_core_workers}/{len(big_cores)} P-cores)")
+        logger.debug(
+            f"Using {percent_text} of P-cores: {worker_count} workers "
+            f"({p_core_workers}/{len(big_cores)} P-cores)"
+        )
 
     return worker_count
+
 
 def get_cpu_topology() -> Tuple[List[int], List[int]]:
     """Get CPU topology, separating P and E cores using lscpu methods."""
