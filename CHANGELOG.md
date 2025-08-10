@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - CHANGELOG.md file to track project changes
+- Remove Arch Linux specific .gitignore section
 - New helper functions for better code organization
 - Improved type annotations with quoted generic types
 
