@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New justfile commands: `test-pattern`, `build`, `install`, `check`, `setup`
 - Build dependency (`build>=0.10.0`) to development dependencies
 - Comprehensive tests for main.py module with 98% coverage
+- **Comprehensive runner module test coverage**: Added 18 new test cases for runner module edge cases and error handling
 
 ### Changed
 - **Consolidated duplicate code**: Removed duplicate `is_git_repo` function from utils.py (kept in gitops.py)
@@ -30,7 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Refactored main function**: Broke down complex main function into smaller, focused helper functions to reduce complexity from 22 to under 15
 - **Updated ruff configuration**: Set complexity threshold to 15 for better code quality enforcement
 - **Enhanced justfile**: Improved error handling, added better output messages, and more robust clean command
-- **Expanded test coverage**: Extended coverage scope to include all archpkgtools modules, achieving 93% total coverage
+- **Expanded test coverage**: Extended coverage scope to include all archpkgtools modules, achieving 95% total coverage
+- **Improved runner module coverage**: Enhanced runner.py test coverage from 81% to 93% with comprehensive edge case testing
 
 ### Removed
 - Duplicate `is_git_repo` function from utils.py
@@ -52,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reduced codebase complexity while maintaining all functionality
 - Restored sophisticated CPU topology detection with lscpu parsing, frequency analysis, and hyperthreading logic
 - All 79 tests continue to pass with 91% coverage
+- All 114 tests continue to pass with 95% coverage
+- Runner module improved from 81% to 93% coverage with comprehensive edge case and error handling tests
 - Code is now more maintainable while preserving advanced CPU detection capabilities
 
 ## [0.1.0] - 2025-08-10
