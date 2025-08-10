@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved type annotations with quoted generic types
 - Commit message style guide to memory/documentation
 - Requirement to update CHANGELOG.md with every commit
+- Requirement to maintain 90%+ test coverage before every commit
+- New justfile commands: `test-pattern`, `build`, `install`, `check`, `setup`
+- Build dependency (`build>=0.10.0`) to development dependencies
+- Comprehensive tests for main.py module with 98% coverage
 
 ### Changed
 - **Consolidated duplicate code**: Removed duplicate `is_git_repo` function from utils.py (kept in gitops.py)
@@ -25,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Restored sophisticated CPU topology detection**: Reverted to original complex lscpu parsing logic to preserve E-core/P-core detection capabilities as requested
 - **Refactored main function**: Broke down complex main function into smaller, focused helper functions to reduce complexity from 22 to under 15
 - **Updated ruff configuration**: Set complexity threshold to 15 for better code quality enforcement
+- **Enhanced justfile**: Improved error handling, added better output messages, and more robust clean command
+- **Expanded test coverage**: Extended coverage scope to include all archpkgtools modules, achieving 93% total coverage
 
 ### Removed
 - Duplicate `is_git_repo` function from utils.py
@@ -39,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Type hint coverage improvements
 - Main function complexity by extracting helper functions for argument parsing, directory validation, SSH setup, and summary printing
 - Changelog formatting issues and duplicate headers
+- Justfile error handling with proper exit codes and `|| true` removal
+- Clean command robustness with better error suppression
 
 ### Technical Details
 - Reduced codebase complexity while maintaining all functionality

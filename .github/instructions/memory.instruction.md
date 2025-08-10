@@ -13,6 +13,7 @@ applyTo: '**'
 - **ALWAYS show `git status` before committing** - Display what changes are staged for commit to review before proceeding
 - **Commit message style**: Simple changes get short messages only; bigger changes get commit body explaining what changed
 - **ALWAYS update CHANGELOG.md with every commit** - Update the changelog to reflect what changes were made in each commit
+- **MAINTAIN 90%+ test coverage before every commit** - Run coverage tests and ensure coverage stays at or above 90% before committing
 
 ## Development Guidelines
 
