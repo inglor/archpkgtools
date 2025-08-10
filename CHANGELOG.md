@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - CHANGELOG.md file to track project changes
-- Remove Arch Linux specific .gitignore section
 - New helper functions for better code organization
 - Improved type annotations with quoted generic types
+- Commit message style guide to memory/documentation
+- Requirement to update CHANGELOG.md with every commit
 
 ### Changed
 - **Consolidated duplicate code**: Removed duplicate `is_git_repo` function from utils.py (kept in gitops.py)
@@ -22,17 +23,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Improved import organization**: Fixed import order and moved imports to top of files
 - **Better line length management**: Reformatted long lines for better readability
 - **Restored sophisticated CPU topology detection**: Reverted to original complex lscpu parsing logic to preserve E-core/P-core detection capabilities as requested
+- **Refactored main function**: Broke down complex main function into smaller, focused helper functions to reduce complexity from 22 to under 15
+- **Updated ruff configuration**: Set complexity threshold to 15 for better code quality enforcement
 
 ### Removed
 - Duplicate `is_git_repo` function from utils.py
 - Excessive debug logging statements that cluttered output
 - Verbose startup debug information
+- Arch Linux specific .gitignore section that was conflicting with source code tracking
+- Duplicate header and statements from changelog
 
 ### Fixed
 - Import order and organization
 - Consistent error handling patterns
 - Type hint coverage improvements
-- Configured ruff complexity threshold to 15 for balanced code quality enforcement
+- Main function complexity by extracting helper functions for argument parsing, directory validation, SSH setup, and summary printing
+- Changelog formatting issues and duplicate headers
 
 ### Technical Details
 - Reduced codebase complexity while maintaining all functionality
