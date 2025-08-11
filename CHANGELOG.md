@@ -26,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Git hooks documentation**: Comprehensive documentation in `docs/git-hooks.md` explaining hook functionality and usage
 
 ### Changed
-- **Consolidated duplicate code**: Removed duplicate `is_git_repo` function from utils.py (kept in gitops.py)
+-- **Consolidated duplicate code**: Removed duplicate `is_git_repo` function from utils.py (kept in gitops.py)
+- **Switched project license from GPL-3.0-or-later to MIT License**: Updated LICENSE, pyproject.toml, and README.md accordingly
 - **Improved error handling consistency**: Simplified error messages and made them more consistent across modules
 - **Simplified logging setup**: Removed excessive debug logging statements and verbose startup information
 - **Streamlined color handling in main.py**: Added helper function to reduce code duplication
